@@ -1,0 +1,12 @@
+# Lekce 05 – tabulka životního cyklu
+
+Měřeno na emulátoru `Medium_Phone_API_37.0` (Android 17 / API 37.0), balíček `com.example.meteodenik`, filtr Logcatu `package:mine tag:Cyklus`.
+
+| Scénář | Můj předpoklad | Skutečnost z Logcatu | Proč se to liší |
+|---|---|---|---|
+| 1. Start aplikace z ikony | `onCreate (savedInstanceState = null) -> onStart -> onResume` | `onCreate (savedInstanceState = null) -> onStart -> onResume` | Shoda: při prvním spuštění systém vytvoří proces a novou instanci aktivity bez předchozího stavu. |
+| 2. Rotace displeje | Aktivita zůstane stejná a jen se překreslí layout (`onPause -> onResume` nebo beze změny) | `onPause -> onStop -> onDestroy (isFinishing = false) -> onCreate (savedInstanceState = Bundle[...], není null) -> onStart -> onResume` | Změna konfigurace (orientace displeje) vyžaduje nové rozvržení a zdroje; systém proto starou instanci zničí (`isFinishing = false`) a okamžitě postaví novou s uloženým `Bundle`. |
+| 3. Stisk Home | `onPause -> onStop` | `onPause -> onStop` | Shoda: aktivita přestane být viditelná (stav Stopped), instance zůstává v paměti a proces se stává kandidátem na případné ukončení systémem. |
+| 4. Návrat do aplikace | `onCreate -> onStart -> onResume` | `onRestart -> onStart -> onResume` | Původní instance zůstala v paměti ve stavu Stopped, takže systém nevytváří novou přes `onCreate`, ale vrací tu stávající přes `onRestart` (který jen ohlásí návrat, nic neobnovuje). |
+| 5. Stisk Zpět na MainActivity | Na Androidu 12+ jen `onPause -> onStop` (přesun na pozadí bez `onDestroy`) | `onPause -> onStop -> onDestroy (isFinishing = true)` | Na tomto emulátoru (API 37.0 při spuštění přes launcher intent bez kontextu domovské plochy) stisk Zpět kořenovou aktivitu skutečně dokončil (`isFinishing = true`), místo aby task jen schoval na pozadí; rozdíl závisí na verzi systému a původu spuštění tasku. |
+| 6. adb shell am kill na pozadí + návrat | Před zabitím se zavolá `onDestroy`, po návratu čistý start se `savedInstanceState = null` | `onDestroy` se vůbec nezavolal (PID `4011` ukončen na pozadí); po návratu nový proces (PID `4718`): `onCreate (savedInstanceState = Bundle[...], není null) -> onStart -> onResume` | Systém při zabití procesu na pozadí ukončí celý proces okamžitě bez spuštění kódu aplikace (`onDestroy` nemá kde běžet). Při návratu spustí nový proces a do `onCreate` předá `Bundle` uložený při předchozím odchodu na pozadí. |
