@@ -7,4 +7,12 @@
     <string name="mesto_nezname">Neznámé město</string>
     <string name="teplota_format">%1$.1f °C</string>
     <string name="teplota_chybi">Teplota není k dispozici</string>
+    <string name="poloha_zjistit">Zjistit moji polohu</string>
+    <string name="poloha_vysvetleni">Přibližnou polohu použijeme k zobrazení aktuálního počasí pro město, ve kterém se právě nacházíte, aniž byste ho museli ručně vyhledávat.</string>
+    <string name="poloha_pokracovat">Pokračovat</string>
+    <string name="poloha_povolena">Poloha je povolena</string>
+    <string name="poloha_souradnice">Poloha je povolena: %1$.4f, %2$.4f</string>
+    <string name="poloha_nedostupna">Poloha je povolena, souřadnice ale zatím nejsou k dispozici.</string>
+    <string name="poloha_bez_opravneni">Bez oprávnění k poloze funguje celý zbytek aplikace dál — města si můžete vybírat ručně. Pokud si to rozmyslíte, polohu povolíte v Nastavení.</string>
+    <string name="otevrit_nastaveni">Otevřít nastavení</string>
 </resources>
