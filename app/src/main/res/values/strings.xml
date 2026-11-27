@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">MeteoDenik</string>
+    <string name="app_name">MeteoDeník</string>
     <string name="uvodni_text">Meteo deník — Polášek Petr</string>
     <string name="text_po_kliknuti">Dnes bylo 21 °C a jasno.</string>
     <string name="akce_zmen_text">Zapsat dnešní počasí</string>
@@ -7,6 +7,8 @@
     <string name="mesto_nezname">Neznámé město</string>
     <string name="teplota_format">%1$.1f °C</string>
     <string name="teplota_chybi">Teplota není k dispozici</string>
+    <string name="seznam_titulek_pocet">Moje města — %1$s</string>
+    <string name="detail_souhrn">%1$s má právě %2$.1f °C</string>
     <string name="poloha_zjistit">Zjistit moji polohu</string>
     <string name="poloha_vysvetleni">Přibližnou polohu použijeme k zobrazení aktuálního počasí pro město, ve kterém se právě nacházíte, aniž byste ho museli ručně vyhledávat.</string>
     <string name="poloha_pokracovat">Pokračovat</string>
@@ -15,4 +17,11 @@
     <string name="poloha_nedostupna">Poloha je povolena, souřadnice ale zatím nejsou k dispozici.</string>
     <string name="poloha_bez_opravneni">Bez oprávnění k poloze funguje celý zbytek aplikace dál — města si můžete vybírat ručně. Pokud si to rozmyslíte, polohu povolíte v Nastavení.</string>
     <string name="otevrit_nastaveni">Otevřít nastavení</string>
+
+    <plurals name="pocet_zaznamu">
+        <item quantity="one">%1$d záznam</item>
+        <item quantity="few">%1$d záznamy</item>
+        <item quantity="many">%1$d záznamu</item>
+        <item quantity="other">%1$d záznamů</item>
+    </plurals>
 </resources>

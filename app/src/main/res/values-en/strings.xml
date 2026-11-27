@@ -1,0 +1,25 @@
+<resources>
+    <string name="app_name">Weather Diary</string>
+    <string name="uvodni_text">Weather Diary — Polášek Petr</string>
+    <string name="text_po_kliknuti">Today was 21 °C and clear.</string>
+    <string name="akce_zmen_text">Record today\'s weather</string>
+    <string name="title_activity_detail_mesta">City detail</string>
+    <string name="mesto_nezname">Unknown city</string>
+    <string name="teplota_format">%1$.1f °C</string>
+    <string name="teplota_chybi">Temperature is not available</string>
+    <string name="seznam_titulek_pocet">My cities — %1$s</string>
+    <string name="detail_souhrn">%1$s is currently %2$.1f °C</string>
+    <string name="poloha_zjistit">Find my location</string>
+    <string name="poloha_vysvetleni">We use your approximate location to show the current weather for the city you are in right now, without searching manually.</string>
+    <string name="poloha_pokracovat">Continue</string>
+    <string name="poloha_povolena">Location is allowed</string>
+    <string name="poloha_souradnice">Location is allowed: %1$.4f, %2$.4f</string>
+    <string name="poloha_nedostupna">Location is allowed, but coordinates are not available yet.</string>
+    <string name="poloha_bez_opravneni">The rest of the app still works without location permission — you can pick cities manually. You can allow location anytime in Settings.</string>
+    <string name="otevrit_nastaveni">Open settings</string>
+
+    <plurals name="pocet_zaznamu">
+        <item quantity="one">%1$d record</item>
+        <item quantity="other">%1$d records</item>
+    </plurals>
+</resources>
