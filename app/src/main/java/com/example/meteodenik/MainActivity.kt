@@ -5,7 +5,7 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import com.example.meteodenik.ui.MestaObrazovka
+import com.example.meteodenik.ui.mesta.SeznamMestObrazovka
 import com.example.meteodenik.ui.theme.MeteoDenikTheme
 
 private const val TAG = "Cyklus"
@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             MeteoDenikTheme {
-                MestaObrazovka()
+                SeznamMestObrazovka(onMestoKliknuto = { })
             }
         }
     }
