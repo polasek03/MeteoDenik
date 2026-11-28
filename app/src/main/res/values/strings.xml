@@ -17,6 +17,8 @@
     <string name="poloha_nedostupna">Poloha je povolena, souřadnice ale zatím nejsou k dispozici.</string>
     <string name="poloha_bez_opravneni">Bez oprávnění k poloze funguje celý zbytek aplikace dál — města si můžete vybírat ručně. Pokud si to rozmyslíte, polohu povolíte v Nastavení.</string>
     <string name="otevrit_nastaveni">Otevřít nastavení</string>
+    <string name="vizitka_avatar_popis">Avatar: %1$s</string>
+    <string name="vizitka_email_popis">E-mail: %1$s</string>
 
     <plurals name="pocet_zaznamu">
         <item quantity="one">%1$d záznam</item>
