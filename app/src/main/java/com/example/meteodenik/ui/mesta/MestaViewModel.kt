@@ -1,82 +1,69 @@
 package com.example.meteodenik.ui.mesta
 
-import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.meteodenik.data.DuvodSelhani
 import com.example.meteodenik.data.MestaZdroj
+import com.example.meteodenik.data.MeteoRepository
+import com.example.meteodenik.data.Repozitare
+import com.example.meteodenik.data.VysledekSite
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 private const val KLIC_VYBRANE_MESTO = "vybraneMestoId"
 
 /**
- * Stavový držák obrazovky seznamu měst; drží vybrané město v SavedStateHandle
- * a spojuje seznam ze sdíleného zdroje dat do jediného StateFlow<MestaUiState>.
+ * Stavový držák obrazovky seznamu měst; stahuje aktuální počasí z Repository
+ * a drží vybrané město v SavedStateHandle.
  */
 class MestaViewModel(
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val vybraneMestoId: StateFlow<Int?> =
-        savedStateHandle.getStateFlow<Int?>(KLIC_VYBRANE_MESTO, null)
+    private val repository: MeteoRepository = Repozitare.meteo
 
-    private val _jeDuplikat = MutableStateFlow(false)
-
-    val uiState: StateFlow<MestaUiState> =
-        combine(
-            MestaZdroj.mesta,
-            vybraneMestoId,
-            _jeDuplikat
-        ) { seznam, vybraneId, jeDuplikat ->
-            MestaUiState(
-                mesta = seznam,
-                vybraneMestoId = vybraneId,
-                jeDuplikat = jeDuplikat
-            )
-        }.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = MestaUiState()
+    private val _uiState = MutableStateFlow(
+        MestaUiState(
+            mesta = vychoziMesta(),
+            vybraneMestoId = savedStateHandle.get<Int>(KLIC_VYBRANE_MESTO)
         )
+    )
+    val uiState: StateFlow<MestaUiState> = _uiState.asStateFlow()
+
+    init {
+        obnov()
+    }
 
     fun vyberMesto(id: Int) {
         savedStateHandle[KLIC_VYBRANE_MESTO] = id
+        _uiState.update { it.copy(vybraneMestoId = id) }
     }
 
-    fun pridejMesto(nazev: String): Boolean {
-        val ocisteny = nazev.trim()
-        if (ocisteny.isEmpty()) return false
-
-        val uzExistuje = MestaZdroj.mesta.value.any {
-            it.nazev.trim().equals(ocisteny, ignoreCase = true)
-        }
-        if (uzExistuje) {
-            _jeDuplikat.value = true
-            return false
-        }
-
-        MestaZdroj.pridej(ocisteny)
-        _jeDuplikat.value = false
-        return true
-    }
-
-    fun zrusChybuDuplikatu() {
-        _jeDuplikat.value = false
-    }
-
-    fun smazMesto(id: Int) {
-        MestaZdroj.smaz(id)
-        if (savedStateHandle.get<Int>(KLIC_VYBRANE_MESTO) == id) {
-            savedStateHandle[KLIC_VYBRANE_MESTO] = null
+    fun obnov(vynutit: Boolean = false) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(nacitaSe = true, chyba = null) }
+            try {
+                var prvniChyba: DuvodSelhani? = null
+                val doplnena = _uiState.value.mesta.map { radek ->
+                    when (val vysledek = repository.aktualniPocasi(radek.mesto, vynutit)) {
+                        is VysledekSite.Uspech -> radek.copy(pocasi = vysledek.data)
+                        is VysledekSite.Selhani -> {
+                            if (prvniChyba == null) prvniChyba = vysledek.duvod
+                            radek
+                        }
+                    }
+                }
+                _uiState.update { it.copy(mesta = doplnena, chyba = prvniChyba) }
+            } finally {
+                _uiState.update { it.copy(nacitaSe = false) }
+            }
         }
     }
 
-    override fun onCleared() {
-        super.onCleared()
-        Log.d("Stav", "MestaViewModel onCleared")
-    }
+    private fun vychoziMesta(): List<MestoSPocasim> =
+        MestaZdroj.mesta.value.map { mesto -> MestoSPocasim(mesto) }
 }
