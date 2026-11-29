@@ -1,7 +1,9 @@
-package com.example.meteodenik.ui
+package com.example.meteodenik.ui.mesta
 
 import android.content.res.Configuration
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,7 +33,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,28 +45,34 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.meteodenik.R
 import com.example.meteodenik.model.Mesto
 import com.example.meteodenik.ui.theme.MeteoDenikTheme
 
 internal val ukazkovaMesta = listOf(
-    Mesto(id = 1, nazev = "Zlín", teplotaC = 18.5),
-    Mesto(id = 2, nazev = "Brno", teplotaC = 21.0),
+    Mesto(id = 1, nazev = "Zlín", teplotaC = 21.4),
+    Mesto(id = 2, nazev = "Brno", teplotaC = 23.1),
     Mesto(id = 3, nazev = "Uherské Hradiště", teplotaC = null)
 )
 
 /**
- * Bezstavová karta jednoho města s kruhovou značkou, teplotou a tlačítkem pro smazání.
+ * Bezstavová karta jednoho města s kruhovou značkou, teplotou, zvýrazněním výběru a tlačítkem pro smazání.
  */
 @Composable
 fun MestoKarta(
     mesto: Mesto,
     onSmazat: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    vybrane: Boolean = false
 ) {
     val smazatPopis = stringResource(R.string.mesto_smazat_popis, mesto.nazev)
 
-    Card(modifier = modifier.fillMaxWidth()) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        border = if (vybrane) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+    ) {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -154,11 +161,13 @@ fun PridatMestoRadek(
 }
 
 /**
- * Bezstavový seznam měst s ošetřeným prázdným stavem.
+ * Bezstavový seznam měst s ošetřeným prázdným stavem a reakcí na výběr či smazání města.
  */
 @Composable
 fun MestaSeznam(
     mesta: List<Mesto>,
+    vybraneMestoId: Int?,
+    onMestoKliknuto: (Int) -> Unit,
     onSmazatMesto: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -181,7 +190,9 @@ fun MestaSeznam(
             ) { mesto ->
                 MestoKarta(
                     mesto = mesto,
-                    onSmazat = { onSmazatMesto(mesto.id) }
+                    vybrane = mesto.id == vybraneMestoId,
+                    onSmazat = { onSmazatMesto(mesto.id) },
+                    modifier = Modifier.clickable { onMestoKliknuto(mesto.id) }
                 )
             }
         }
@@ -189,19 +200,46 @@ fun MestaSeznam(
 }
 
 /**
- * Bezstavový obsah obrazovky měst ve Scaffoldu.
+ * Stavová obálka obrazovky seznamu měst: jediná funkce, která zná ViewModel.
+ */
+@Composable
+fun SeznamMestObrazovka(
+    onMestoKliknuto: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: MestaViewModel = viewModel()
+) {
+    val stav by viewModel.uiState.collectAsStateWithLifecycle()
+
+    SeznamMestObsah(
+        stav = stav,
+        onMestoKliknuto = { id ->
+            viewModel.vyberMesto(id)
+            onMestoKliknuto(id)
+        },
+        onPridejMesto = viewModel::pridejMesto,
+        onZrusChybu = viewModel::zrusChybuDuplikatu,
+        onSmazatMesto = viewModel::smazMesto,
+        modifier = modifier
+    )
+}
+
+/**
+ * Bezstavový obsah obrazovky seznamu měst ve Scaffoldu; dostane hotový UiState a lambdy.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MestaObsah(
-    mesta: List<Mesto>,
-    novyNazev: String,
-    jeChyba: Boolean,
-    onNovyNazevChange: (String) -> Unit,
-    onPridatMesto: () -> Unit,
+private fun SeznamMestObsah(
+    stav: MestaUiState,
+    onMestoKliknuto: (Int) -> Unit,
+    onPridejMesto: (String) -> Boolean,
+    onZrusChybu: () -> Unit,
     onSmazatMesto: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    vychoziRozepsanyNazev: String = ""
 ) {
+    // Rozepsaný text patří jednomu vstupnímu poli a nepracuje s ním žádná business logika, proto patří do rememberSaveable v UI, ne do ViewModelu.
+    var rozepsanyNazev by rememberSaveable { mutableStateOf(vychoziRozepsanyNazev) }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
@@ -221,95 +259,60 @@ fun MestaObsah(
         ) {
             Spacer(modifier = Modifier.height(8.dp))
             PridatMestoRadek(
-                nazev = novyNazev,
-                onNazevChange = onNovyNazevChange,
-                onPridat = onPridatMesto,
-                jeChyba = jeChyba
+                nazev = rozepsanyNazev,
+                onNazevChange = {
+                    rozepsanyNazev = it
+                    onZrusChybu()
+                },
+                onPridat = {
+                    if (onPridejMesto(rozepsanyNazev)) {
+                        rozepsanyNazev = ""
+                    }
+                },
+                jeChyba = stav.jeDuplikat
             )
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
             Text(
-                text = pluralStringResource(R.plurals.mesta_pocet, mesta.size, mesta.size),
+                text = pluralStringResource(R.plurals.mesta_pocet, stav.mesta.size, stav.mesta.size),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 4.dp)
             )
             MestaSeznam(
-                mesta = mesta,
+                mesta = stav.mesta,
+                vybraneMestoId = stav.vybraneMestoId,
+                onMestoKliknuto = onMestoKliknuto,
                 onSmazatMesto = onSmazatMesto
             )
         }
     }
 }
 
-/**
- * Stavová obrazovka seznamu měst — jediné místo v souboru, kde je uložený stav.
- */
-@Composable
-fun MestaObrazovka(modifier: Modifier = Modifier) {
-    var novyNazev by rememberSaveable { mutableStateOf("") }
-    var mesta by remember { mutableStateOf(ukazkovaMesta) }
-    var jeDuplikat by rememberSaveable { mutableStateOf(false) }
-
-    MestaObsah(
-        mesta = mesta,
-        novyNazev = novyNazev,
-        jeChyba = jeDuplikat,
-        onNovyNazevChange = {
-            novyNazev = it
-            jeDuplikat = false
-        },
-        onPridatMesto = {
-            val nazev = novyNazev.trim()
-            if (nazev.isNotEmpty()) {
-                val uzExistuje = mesta.any {
-                    it.nazev.trim().equals(nazev, ignoreCase = true)
-                }
-                if (uzExistuje) {
-                    jeDuplikat = true
-                } else {
-                    mesta = mesta + Mesto(
-                        id = (mesta.maxOfOrNull { it.id } ?: 0) + 1,
-                        nazev = nazev,
-                        teplotaC = null
-                    )
-                    novyNazev = ""
-                    jeDuplikat = false
-                }
-            }
-        },
-        onSmazatMesto = { id ->
-            mesta = mesta.filterNot { it.id == id }
-        },
-        modifier = modifier
-    )
-}
-
 @Preview(name = "Obrazovka — světlá", showBackground = true)
 @Preview(name = "Obrazovka — tmavá", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun MestaObsahPreview() {
+private fun SeznamMestObsahPreview() {
     MeteoDenikTheme {
-        MestaObsah(
-            mesta = ukazkovaMesta,
-            novyNazev = "Otrokovice",
-            jeChyba = false,
-            onNovyNazevChange = {},
-            onPridatMesto = {},
-            onSmazatMesto = {}
+        SeznamMestObsah(
+            stav = MestaUiState(mesta = ukazkovaMesta, vybraneMestoId = 2),
+            onMestoKliknuto = {},
+            onPridejMesto = { true },
+            onZrusChybu = {},
+            onSmazatMesto = {},
+            vychoziRozepsanyNazev = "Otrokovice"
         )
     }
 }
 
 @Preview(name = "Obrazovka — prázdný seznam", showBackground = true)
 @Composable
-private fun MestaObsahPrazdnaPreview() {
+private fun SeznamMestObsahPrazdnaPreview() {
     MeteoDenikTheme {
-        MestaObsah(
-            mesta = emptyList(),
-            novyNazev = "",
-            jeChyba = false,
-            onNovyNazevChange = {},
-            onPridatMesto = {},
+        SeznamMestObsah(
+            stav = MestaUiState(mesta = emptyList()),
+            onMestoKliknuto = {},
+            onPridejMesto = { true },
+            onZrusChybu = {},
             onSmazatMesto = {}
         )
     }
@@ -317,15 +320,15 @@ private fun MestaObsahPrazdnaPreview() {
 
 @Preview(name = "Obrazovka — chyba duplicity", showBackground = true)
 @Composable
-private fun MestaObsahChybaPreview() {
+private fun SeznamMestObsahChybaPreview() {
     MeteoDenikTheme {
-        MestaObsah(
-            mesta = ukazkovaMesta,
-            novyNazev = "Zlín",
-            jeChyba = true,
-            onNovyNazevChange = {},
-            onPridatMesto = {},
-            onSmazatMesto = {}
+        SeznamMestObsah(
+            stav = MestaUiState(mesta = ukazkovaMesta, jeDuplikat = true),
+            onMestoKliknuto = {},
+            onPridejMesto = { false },
+            onZrusChybu = {},
+            onSmazatMesto = {},
+            vychoziRozepsanyNazev = "Zlín"
         )
     }
 }
