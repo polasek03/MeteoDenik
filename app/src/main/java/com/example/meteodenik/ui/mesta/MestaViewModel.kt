@@ -1,46 +1,85 @@
 package com.example.meteodenik.ui.mesta
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.meteodenik.R
 import com.example.meteodenik.data.DuvodSelhani
-import com.example.meteodenik.data.MestaZdroj
 import com.example.meteodenik.data.MeteoRepository
-import com.example.meteodenik.data.Repozitare
 import com.example.meteodenik.data.VysledekSite
+import com.example.meteodenik.model.MeteoZaznam
+import com.example.meteodenik.model.Mesto
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-private const val KLIC_VYBRANE_MESTO = "vybraneMestoId"
+import javax.inject.Inject
 
 /**
- * Stavový držák obrazovky seznamu měst; stahuje aktuální počasí z Repository
- * a drží vybrané město v SavedStateHandle.
+ * Stavový držák obrazovky seznamu měst napojený přes Hilt na Room (Flow) a MeteoRepository.
  */
-class MestaViewModel(
-    private val savedStateHandle: SavedStateHandle
+@HiltViewModel
+class MestaViewModel @Inject constructor(
+    private val repository: MeteoRepository
 ) : ViewModel() {
 
-    private val repository: MeteoRepository = Repozitare.meteo
+    private val pocasiPodleId = mutableMapOf<Int, MeteoZaznam>()
 
-    private val _uiState = MutableStateFlow(
-        MestaUiState(
-            mesta = vychoziMesta(),
-            vybraneMestoId = savedStateHandle.get<Int>(KLIC_VYBRANE_MESTO)
-        )
-    )
+    private val _uiState = MutableStateFlow(MestaUiState())
     val uiState: StateFlow<MestaUiState> = _uiState.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            repository.sledujMesta().collect { seznamZDatabaze ->
+                val spojene = seznamZDatabaze.map { radek ->
+                    val ulozene = pocasiPodleId[radek.mesto.id] ?: radek.pocasi
+                    radek.copy(pocasi = ulozene)
+                }
+                _uiState.update { it.copy(mesta = spojene) }
+            }
+        }
         obnov()
     }
 
-    fun vyberMesto(id: Int) {
-        savedStateHandle[KLIC_VYBRANE_MESTO] = id
-        _uiState.update { it.copy(vybraneMestoId = id) }
+    fun pridejMesto(nazev: String) {
+        val ocisteny = nazev.trim()
+        if (ocisteny.isEmpty()) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(nacitaSe = true, chyba = null, chybaPridani = null) }
+            try {
+                when (val vysledek = repository.najdiMesta(ocisteny)) {
+                    is VysledekSite.Uspech -> {
+                        val nalezene = vysledek.data.firstOrNull()
+                        if (nalezene == null) {
+                            _uiState.update { it.copy(chybaPridani = R.string.mesto_nenalezeno) }
+                        } else {
+                            val pridano = repository.pridejMesto(nalezene)
+                            if (!pridano) {
+                                _uiState.update { it.copy(chybaPridani = R.string.mesto_duplikat) }
+                            }
+                        }
+                    }
+                    is VysledekSite.Selhani -> {
+                        _uiState.update { it.copy(chyba = vysledek.duvod) }
+                    }
+                }
+            } finally {
+                _uiState.update { it.copy(nacitaSe = false) }
+            }
+        }
+    }
+
+    fun zrusChybuPridani() {
+        _uiState.update { it.copy(chybaPridani = null) }
+    }
+
+    fun smazMesto(mesto: Mesto) {
+        viewModelScope.launch {
+            pocasiPodleId.remove(mesto.id)
+            repository.smazMesto(mesto)
+        }
     }
 
     fun obnov(vynutit: Boolean = false) {
@@ -48,22 +87,28 @@ class MestaViewModel(
             _uiState.update { it.copy(nacitaSe = true, chyba = null) }
             try {
                 var prvniChyba: DuvodSelhani? = null
-                val doplnena = _uiState.value.mesta.map { radek ->
+                val aktualniMesta = _uiState.value.mesta
+                for (radek in aktualniMesta) {
                     when (val vysledek = repository.aktualniPocasi(radek.mesto, vynutit)) {
-                        is VysledekSite.Uspech -> radek.copy(pocasi = vysledek.data)
+                        is VysledekSite.Uspech -> {
+                            pocasiPodleId[radek.mesto.id] = vysledek.data
+                        }
                         is VysledekSite.Selhani -> {
                             if (prvniChyba == null) prvniChyba = vysledek.duvod
-                            radek
                         }
                     }
                 }
-                _uiState.update { it.copy(mesta = doplnena, chyba = prvniChyba) }
+                _uiState.update { stav ->
+                    stav.copy(
+                        mesta = stav.mesta.map { radek ->
+                            radek.copy(pocasi = pocasiPodleId[radek.mesto.id] ?: radek.pocasi)
+                        },
+                        chyba = prvniChyba
+                    )
+                }
             } finally {
                 _uiState.update { it.copy(nacitaSe = false) }
             }
         }
     }
-
-    private fun vychoziMesta(): List<MestoSPocasim> =
-        MestaZdroj.mesta.value.map { mesto -> MestoSPocasim(mesto) }
 }

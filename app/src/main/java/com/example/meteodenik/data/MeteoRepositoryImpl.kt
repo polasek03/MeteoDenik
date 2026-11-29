@@ -1,22 +1,57 @@
 package com.example.meteodenik.data
 
+import com.example.meteodenik.data.local.MestoDao
+import com.example.meteodenik.data.local.MestoEntity
+import com.example.meteodenik.data.local.doDomeny
 import com.example.meteodenik.data.remote.GeoApi
 import com.example.meteodenik.data.remote.MeteoApi
-import com.example.meteodenik.data.remote.Sit
 import com.example.meteodenik.data.remote.toDomain
 import com.example.meteodenik.model.MeteoZaznam
 import com.example.meteodenik.model.Mesto
+import com.example.meteodenik.model.MestoSPocasim
 import com.example.meteodenik.model.NalezeneMesto
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class MeteoRepositoryImpl(
-    private val meteoApi: MeteoApi = Sit.meteoApi,
-    private val geoApi: GeoApi = Sit.geoApi
+@Singleton
+class MeteoRepositoryImpl @Inject constructor(
+    private val dao: MestoDao,
+    private val meteoApi: MeteoApi,
+    private val geoApi: GeoApi
 ) : MeteoRepository {
 
     private data class ZaznamVCache(val zaznam: MeteoZaznam, val stazenoV: Long)
 
     private val cache = ConcurrentHashMap<Int, ZaznamVCache>()
+
+    override fun sledujMesta(): Flow<List<MestoSPocasim>> =
+        dao.sledujMestaSMerenimi().map { radky -> radky.map { it.doDomeny() } }
+
+    override suspend fun pridejMesto(nalezene: NalezeneMesto): Boolean {
+        val vlozeneId = dao.vlozMesto(
+            MestoEntity(
+                nazev = nalezene.nazev,
+                sirka = nalezene.sirka,
+                delka = nalezene.delka
+            )
+        )
+        return vlozeneId != -1L
+    }
+
+    override suspend fun smazMesto(mesto: Mesto) {
+        dao.smazMesto(
+            MestoEntity(
+                id = mesto.id,
+                nazev = mesto.nazev,
+                sirka = mesto.sirka,
+                delka = mesto.delka
+            )
+        )
+        cache.remove(mesto.id)
+    }
 
     override suspend fun aktualniPocasi(
         mesto: Mesto,
@@ -45,9 +80,4 @@ class MeteoRepositoryImpl(
     private companion object {
         const val PLATNOST_CACHE_MS = 10 * 60 * 1000L
     }
-}
-
-/** Dočasné místo, odkud si ViewModely berou Repository. V lekci 12 to udělá Hilt. */
-object Repozitare {
-    val meteo: MeteoRepository by lazy { MeteoRepositoryImpl() }
 }

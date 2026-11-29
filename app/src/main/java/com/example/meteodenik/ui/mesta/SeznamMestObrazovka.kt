@@ -13,8 +13,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.meteodenik.R
 
 /**
@@ -25,7 +25,7 @@ import com.example.meteodenik.R
 fun SeznamMestObrazovka(
     onMestoKliknuto: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: MestaViewModel = viewModel()
+    viewModel: MestaViewModel = hiltViewModel()
 ) {
     val stav by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -35,7 +35,6 @@ fun SeznamMestObrazovka(
             TopAppBar(
                 title = { Text(text = stringResource(R.string.mesta_titulek)) },
                 actions = {
-                    // Uživatelské gesto = vynucená obnova, cache Repository se obejde.
                     TextButton(onClick = { viewModel.obnov(vynutit = true) }) {
                         Text(
                             text = stringResource(R.string.akce_obnovit),
@@ -52,11 +51,11 @@ fun SeznamMestObrazovka(
     ) { insety ->
         SeznamMestObsah(
             stav = stav,
+            onPridatMesto = viewModel::pridejMesto,
+            onZrusChybuPridani = viewModel::zrusChybuPridani,
+            onSmazatMesto = viewModel::smazMesto,
             onZkusitZnovu = { viewModel.obnov(vynutit = true) },
-            onMestoKliknuto = { id ->
-                viewModel.vyberMesto(id)
-                onMestoKliknuto(id)
-            },
+            onMestoKliknuto = onMestoKliknuto,
             modifier = Modifier.padding(insety)
         )
     }
