@@ -55,4 +55,12 @@
     <string name="detail_vlhkost">Humidity: %1$d %%</string>
     <string name="detail_vitr">Wind: %1$.1f km/h</string>
     <string name="detail_cas_mereni">Measured at: %1$s</string>
+    <string name="chyba_bez_pripojeni">You are not connected to the internet. Check Wi-Fi or mobile data.</string>
+    <string name="chyba_server_neodpovida">The server is not responding. Please try again later.</string>
+    <string name="chyba_prilis_mnoho_dotazu">Request limit reached. Try again in a minute.</string>
+    <string name="chyba_pozadavku">Failed to load data. Try removing and adding the city again.</string>
+    <string name="chyba_serveru">The data provider is experiencing an outage. Try again later.</string>
+    <string name="chyba_neplatna_odpoved">The server sent an unexpected response. If you are on public Wi-Fi, sign in to it.</string>
+    <string name="chyba_jina_site">Could not complete the connection.</string>
+    <string name="akce_zkusit_znovu">Try again</string>
 </resources>
