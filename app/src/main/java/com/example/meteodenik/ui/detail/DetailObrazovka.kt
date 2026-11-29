@@ -1,0 +1,141 @@
+package com.example.meteodenik.ui.detail
+
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.meteodenik.R
+import com.example.meteodenik.model.Mesto
+import com.example.meteodenik.ui.theme.MeteoDenikTheme
+
+/**
+ * Stavová obálka obrazovky detailu města; čte stav z DetailViewModelu.
+ */
+@Composable
+fun DetailObrazovka(
+    onZpet: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: DetailViewModel = viewModel()
+) {
+    val stav by viewModel.uiState.collectAsStateWithLifecycle()
+
+    DetailObsah(
+        stav = stav,
+        onZpet = onZpet,
+        modifier = modifier
+    )
+}
+
+/**
+ * Bezstavový obsah obrazovky detailu města s názvem, teplotou a tlačítkem Zpět.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DetailObsah(
+    stav: DetailUiState,
+    onZpet: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = { Text(text = stringResource(R.string.title_activity_detail_mesta)) },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    titleContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            )
+        }
+    ) { insety ->
+        Column(
+            modifier = Modifier
+                .padding(insety)
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            val mesto = stav.mesto
+            if (mesto != null) {
+                Text(
+                    text = mesto.nazev,
+                    style = MaterialTheme.typography.headlineMedium
+                )
+                Text(
+                    text = if (mesto.teplotaC != null) {
+                        stringResource(R.string.teplota_format, mesto.teplotaC)
+                    } else {
+                        stringResource(R.string.mesto_teplota_neznama)
+                    },
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.mesto_nezname),
+                    style = MaterialTheme.typography.headlineMedium
+                )
+            }
+
+            Button(
+                onClick = onZpet,
+                modifier = Modifier.padding(top = 12.dp)
+            ) {
+                Text(text = stringResource(R.string.zpet))
+            }
+        }
+    }
+}
+
+@Preview(name = "Detail — světlý", showBackground = true)
+@Preview(name = "Detail — tmavý", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun DetailObsahPreview() {
+    MeteoDenikTheme {
+        DetailObsah(
+            stav = DetailUiState(
+                mesto = Mesto(id = 2, nazev = "Brno", teplotaC = 23.1)
+            ),
+            onZpet = {}
+        )
+    }
+}
+
+@Preview(name = "Detail — neznámá teplota", showBackground = true)
+@Composable
+private fun DetailObsahNeznamaTeplotaPreview() {
+    MeteoDenikTheme {
+        DetailObsah(
+            stav = DetailUiState(
+                mesto = Mesto(id = 3, nazev = "Uherské Hradiště", teplotaC = null)
+            ),
+            onZpet = {}
+        )
+    }
+}
+
+@Preview(name = "Detail — neexistující město", showBackground = true)
+@Composable
+private fun DetailObsahNenalezenoPreview() {
+    MeteoDenikTheme {
+        DetailObsah(
+            stav = DetailUiState(mesto = null),
+            onZpet = {}
+        )
+    }
+}
