@@ -67,4 +67,5 @@
     <string name="chyba_neplatna_odpoved">Server poslal neočekávanou odpověď. Pokud jste na veřejné Wi-Fi, přihlaste se do ní.</string>
     <string name="chyba_jina_site">Spojení se nepovedlo dokončit.</string>
     <string name="akce_zkusit_znovu">Zkusit znovu</string>
+    <string name="mesto_nenalezeno">Město se nepodařilo najít.</string>
 </resources>

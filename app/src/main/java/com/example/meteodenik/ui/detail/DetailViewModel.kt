@@ -4,17 +4,16 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
-import com.example.meteodenik.data.MestaZdroj
-import com.example.meteodenik.data.Repozitare
-import com.example.meteodenik.data.VysledekSite
+import com.example.meteodenik.data.MeteoRepository
 import com.example.meteodenik.model.MeteoZaznam
 import com.example.meteodenik.model.Mesto
 import com.example.meteodenik.navigace.Detail
-import kotlinx.coroutines.flow.MutableStateFlow
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import javax.inject.Inject
 
 /**
  * Neměnný stav obrazovky detailu města.
@@ -26,35 +25,25 @@ data class DetailUiState(
 )
 
 /**
- * Stavový držák obrazovky detailu; čte navigační argument přes SavedStateHandle.toRoute()
- * a vyžádá si aktuální počasí z Repository (při otevření ze seznamu využije cache).
+ * Stavový držák obrazovky detailu v režimu offline-first; čte město i poslední
+ * měření z databáze Room přes Flow podle navigačního argumentu.
  */
-class DetailViewModel(
-    savedStateHandle: SavedStateHandle
+@HiltViewModel
+class DetailViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    repository: MeteoRepository
 ) : ViewModel() {
 
     private val argumenty: Detail = savedStateHandle.toRoute()
 
-    private val _uiState = MutableStateFlow(DetailUiState())
-    val uiState: StateFlow<DetailUiState> = _uiState.asStateFlow()
-
-    init {
-        val mesto = MestaZdroj.podleId(argumenty.mestoId)
-        _uiState.value = DetailUiState(mesto = mesto)
-        if (mesto != null) {
-            viewModelScope.launch {
-                _uiState.update { it.copy(nacitaSe = true) }
-                try {
-                    when (val vysledek = Repozitare.meteo.aktualniPocasi(mesto)) {
-                        is VysledekSite.Uspech -> {
-                            _uiState.update { it.copy(pocasi = vysledek.data) }
-                        }
-                        is VysledekSite.Selhani -> Unit
-                    }
-                } finally {
-                    _uiState.update { it.copy(nacitaSe = false) }
-                }
-            }
+    val uiState: StateFlow<DetailUiState> = repository.sledujMesta()
+        .map { seznam ->
+            val radek = seznam.firstOrNull { it.mesto.id == argumenty.mestoId }
+            DetailUiState(mesto = radek?.mesto, pocasi = radek?.pocasi)
         }
-    }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = DetailUiState()
+        )
 }

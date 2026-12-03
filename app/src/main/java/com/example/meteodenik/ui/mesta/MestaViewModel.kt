@@ -1,69 +1,110 @@
 package com.example.meteodenik.ui.mesta
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.meteodenik.R
 import com.example.meteodenik.data.DuvodSelhani
-import com.example.meteodenik.data.MestaZdroj
 import com.example.meteodenik.data.MeteoRepository
-import com.example.meteodenik.data.Repozitare
 import com.example.meteodenik.data.VysledekSite
+import com.example.meteodenik.model.Mesto
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-private const val KLIC_VYBRANE_MESTO = "vybraneMestoId"
+import javax.inject.Inject
 
 /**
- * Stavový držák obrazovky seznamu měst; stahuje aktuální počasí z Repository
- * a drží vybrané město v SavedStateHandle.
+ * Stavový držák obrazovky seznamu měst v režimu offline-first: data čte výhradně
+ * z databáze Room přes Flow a stav akcí skládá pomocí combine + stateIn.
  */
-class MestaViewModel(
-    private val savedStateHandle: SavedStateHandle
+@HiltViewModel
+class MestaViewModel @Inject constructor(
+    private val repository: MeteoRepository
 ) : ViewModel() {
 
-    private val repository: MeteoRepository = Repozitare.meteo
-
-    private val _uiState = MutableStateFlow(
-        MestaUiState(
-            mesta = vychoziMesta(),
-            vybraneMestoId = savedStateHandle.get<Int>(KLIC_VYBRANE_MESTO)
-        )
+    private data class StavAkce(
+        val nacitaSe: Boolean = false,
+        val chyba: DuvodSelhani? = null,
+        val chybaPridani: Int? = null
     )
-    val uiState: StateFlow<MestaUiState> = _uiState.asStateFlow()
+
+    private val stavAkce = MutableStateFlow(StavAkce())
+
+    val uiState: StateFlow<MestaUiState> = combine(
+        repository.sledujMesta(),
+        stavAkce
+    ) { mesta, akce ->
+        MestaUiState(
+            mesta = mesta,
+            nacitaSe = akce.nacitaSe,
+            chyba = akce.chyba,
+            chybaPridani = akce.chybaPridani
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = MestaUiState(nacitaSe = true)
+    )
 
     init {
         obnov()
     }
 
-    fun vyberMesto(id: Int) {
-        savedStateHandle[KLIC_VYBRANE_MESTO] = id
-        _uiState.update { it.copy(vybraneMestoId = id) }
-    }
+    fun pridejMesto(nazev: String) {
+        val ocisteny = nazev.trim()
+        if (ocisteny.isEmpty()) return
 
-    fun obnov(vynutit: Boolean = false) {
         viewModelScope.launch {
-            _uiState.update { it.copy(nacitaSe = true, chyba = null) }
+            stavAkce.update { it.copy(nacitaSe = true, chyba = null, chybaPridani = null) }
             try {
-                var prvniChyba: DuvodSelhani? = null
-                val doplnena = _uiState.value.mesta.map { radek ->
-                    when (val vysledek = repository.aktualniPocasi(radek.mesto, vynutit)) {
-                        is VysledekSite.Uspech -> radek.copy(pocasi = vysledek.data)
-                        is VysledekSite.Selhani -> {
-                            if (prvniChyba == null) prvniChyba = vysledek.duvod
-                            radek
+                when (val vysledek = repository.najdiMesta(ocisteny)) {
+                    is VysledekSite.Uspech -> {
+                        val nalezene = vysledek.data.firstOrNull()
+                        if (nalezene == null) {
+                            stavAkce.update { it.copy(chybaPridani = R.string.mesto_nenalezeno) }
+                        } else {
+                            val pridano = repository.pridejMesto(nalezene)
+                            if (!pridano) {
+                                stavAkce.update { it.copy(chybaPridani = R.string.mesto_duplikat) }
+                            } else {
+                                val chybaObnovy = repository.obnovPocasi(vynutit = true)
+                                stavAkce.update { it.copy(chyba = chybaObnovy) }
+                            }
                         }
                     }
+                    is VysledekSite.Selhani -> {
+                        stavAkce.update { it.copy(chyba = vysledek.duvod) }
+                    }
                 }
-                _uiState.update { it.copy(mesta = doplnena, chyba = prvniChyba) }
             } finally {
-                _uiState.update { it.copy(nacitaSe = false) }
+                stavAkce.update { it.copy(nacitaSe = false) }
             }
         }
     }
 
-    private fun vychoziMesta(): List<MestoSPocasim> =
-        MestaZdroj.mesta.value.map { mesto -> MestoSPocasim(mesto) }
+    fun zrusChybuPridani() {
+        stavAkce.update { it.copy(chybaPridani = null) }
+    }
+
+    fun smazMesto(mesto: Mesto) {
+        viewModelScope.launch {
+            repository.smazMesto(mesto)
+        }
+    }
+
+    fun obnov(vynutit: Boolean = false) {
+        viewModelScope.launch {
+            stavAkce.update { it.copy(nacitaSe = true, chyba = null) }
+            try {
+                val chyba = repository.obnovPocasi(vynutit)
+                stavAkce.update { it.copy(chyba = chyba) }
+            } finally {
+                stavAkce.update { it.copy(nacitaSe = false) }
+            }
+        }
+    }
 }

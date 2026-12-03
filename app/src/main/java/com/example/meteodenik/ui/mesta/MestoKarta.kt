@@ -1,7 +1,6 @@
 package com.example.meteodenik.ui.mesta
 
 import android.content.res.Configuration
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,26 +28,25 @@ import androidx.compose.ui.unit.dp
 import com.example.meteodenik.R
 import com.example.meteodenik.model.MeteoZaznam
 import com.example.meteodenik.model.Mesto
+import com.example.meteodenik.model.MestoSPocasim
 import com.example.meteodenik.model.StavPocasi
 import com.example.meteodenik.ui.theme.MeteoDenikTheme
 import java.time.LocalDateTime
 
 /**
- * Bezstavová karta jednoho města s kruhovou značkou, aktuální teplotou a popisem počasí.
+ * Bezstavová karta jednoho města s kruhovou značkou, aktuální teplotou, popisem počasí a tlačítkem Smazat.
  */
 @Composable
 fun MestoKarta(
     radek: MestoSPocasim,
-    modifier: Modifier = Modifier,
-    vybrane: Boolean = false
+    onSmazat: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val mesto = radek.mesto
     val pocasi = radek.pocasi
+    val smazatPopis = stringResource(R.string.mesto_smazat_popis, mesto.nazev)
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        border = if (vybrane) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
-    ) {
+    Card(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -90,6 +89,13 @@ fun MestoKarta(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+
+            TextButton(
+                onClick = onSmazat,
+                modifier = Modifier.semantics { contentDescription = smazatPopis }
+            ) {
+                Text(text = stringResource(R.string.mesto_smazat))
+            }
         }
     }
 }
@@ -110,7 +116,7 @@ private fun MestoKartaPreview() {
                     stav = StavPocasi.POLOJASNO
                 )
             ),
-            vybrane = true
+            onSmazat = {}
         )
     }
 }
