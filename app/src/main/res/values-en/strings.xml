@@ -64,4 +64,9 @@
     <string name="chyba_jina_site">Could not complete the connection.</string>
     <string name="akce_zkusit_znovu">Try again</string>
     <string name="mesto_nenalezeno">City could not be found.</string>
+    <string name="historie_titulek">Weekly history</string>
+    <string name="historie_nacist">Load history</string>
+    <string name="historie_nacita_se">Loading history…</string>
+    <string name="historie_chyba">Error: %1$s</string>
+    <string name="historie_chyba_neznama">Error: Failed to load history</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.example.meteodenik.ui.mesta
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,14 +50,21 @@ fun SeznamMestObrazovka(
             )
         }
     ) { insety ->
-        SeznamMestObsah(
-            stav = stav,
-            onPridatMesto = viewModel::pridejMesto,
-            onZrusChybuPridani = viewModel::zrusChybuPridani,
-            onSmazatMesto = viewModel::smazMesto,
-            onZkusitZnovu = { viewModel.obnov(vynutit = true) },
-            onMestoKliknuto = onMestoKliknuto,
-            modifier = Modifier.padding(insety)
-        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(insety)
+        ) {
+            HistorieSekce()
+            SeznamMestObsah(
+                stav = stav,
+                onPridatMesto = viewModel::pridejMesto,
+                onZrusChybuPridani = viewModel::zrusChybuPridani,
+                onSmazatMesto = viewModel::smazMesto,
+                onZkusitZnovu = { viewModel.obnov(vynutit = true) },
+                onMestoKliknuto = onMestoKliknuto,
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
