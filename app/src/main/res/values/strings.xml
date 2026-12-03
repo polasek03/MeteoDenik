@@ -73,4 +73,9 @@
     <string name="historie_nacita_se">Načítám historii…</string>
     <string name="historie_chyba">Chyba: %1$s</string>
     <string name="historie_chyba_neznama">Chyba: Historii se nepodařilo načíst</string>
+    <string name="prace_naplanovat_historii">Naplánovat historii</string>
+    <string name="prace_naplanovat_aktualizaci">Naplánovat aktualizaci</string>
+    <string name="prace_aktualizovat_hned">Aktualizovat hned</string>
+    <string name="prace_stav_ulohy">Stav úlohy: %1$s</string>
+    <string name="prace_stav_nenaplanovano">NENAPLÁNOVÁNO</string>
 </resources>

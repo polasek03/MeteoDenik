@@ -69,4 +69,9 @@
     <string name="historie_nacita_se">Loading history…</string>
     <string name="historie_chyba">Error: %1$s</string>
     <string name="historie_chyba_neznama">Error: Failed to load history</string>
+    <string name="prace_naplanovat_historii">Schedule history</string>
+    <string name="prace_naplanovat_aktualizaci">Schedule refresh</string>
+    <string name="prace_aktualizovat_hned">Refresh now</string>
+    <string name="prace_stav_ulohy">Work status: %1$s</string>
+    <string name="prace_stav_nenaplanovano">NOT SCHEDULED</string>
 </resources>
