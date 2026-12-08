@@ -74,4 +74,7 @@
     <string name="prace_aktualizovat_hned">Refresh now</string>
     <string name="prace_stav_ulohy">Work status: %1$s</string>
     <string name="prace_stav_nenaplanovano">NOT SCHEDULED</string>
+    <string name="akce_sdilet_csv_popis">Share CSV export</string>
+    <string name="export_csv_predmet">Weather Diary export</string>
+    <string name="export_csv_vyber_titulek">Share CSV export</string>
 </resources>

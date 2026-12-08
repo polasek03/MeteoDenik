@@ -78,4 +78,7 @@
     <string name="prace_aktualizovat_hned">Aktualizovat hned</string>
     <string name="prace_stav_ulohy">Stav úlohy: %1$s</string>
     <string name="prace_stav_nenaplanovano">NENAPLÁNOVÁNO</string>
+    <string name="akce_sdilet_csv_popis">Sdílet export CSV</string>
+    <string name="export_csv_predmet">Export MeteoDeníku</string>
+    <string name="export_csv_vyber_titulek">Sdílet CSV export</string>
 </resources>
