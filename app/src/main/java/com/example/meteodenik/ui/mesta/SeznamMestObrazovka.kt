@@ -99,6 +99,7 @@ fun SeznamMestObrazovka(
         ) {
             HistorieSekce()
             PraceNaPozadiSekce()
+            ProviderSekce()
             SeznamMestObsah(
                 stav = stav,
                 onPridatMesto = viewModel::pridejMesto,

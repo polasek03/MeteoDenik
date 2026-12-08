@@ -77,4 +77,11 @@
     <string name="akce_sdilet_csv_popis">Share CSV export</string>
     <string name="export_csv_predmet">Weather Diary export</string>
     <string name="export_csv_vyber_titulek">Share CSV export</string>
+    <string name="provider_titulek">ContentProvider (MestaProvider)</string>
+    <string name="provider_vsechna_mesta">All cities</string>
+    <string name="provider_mesto_2">City #2</string>
+    <string name="provider_neznama_cesta">Unknown path</string>
+    <string name="provider_radek_mesta">%1$d: %2$s (%3$.1f °C)</string>
+    <string name="provider_radek_bez_mereni">%1$d: %2$s (no reading)</string>
+    <string name="provider_prazdny_vysledek">No matching records found.</string>
 </resources>

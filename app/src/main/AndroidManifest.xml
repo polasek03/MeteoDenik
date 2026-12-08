@@ -56,6 +56,20 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <!--
+            Ověření odmítnutí přístupu z cizího procesu (adb shell content query pro
+            content://com.example.meteodenik.provider/mesta):
+            Error while accessing provider:com.example.meteodenik.provider
+            java.lang.SecurityException: Permission Denial: opening provider
+            com.example.meteodenik.data.provider.MestaProvider from (null) (pid=8913, uid=2000)
+            that is not exported from UID 10238
+        -->
+        <provider
+            android:name=".data.provider.MestaProvider"
+            android:authorities="${applicationId}.provider"
+            android:enabled="true"
+            android:exported="false" />
     </application>
 
 </manifest>
