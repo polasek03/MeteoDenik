@@ -30,4 +30,27 @@ interface MestoDao {
 
     @Delete
     suspend fun smazMesto(mesto: MestoEntity)
+
+    // ── Metody pro MestaProvider ────────────────────────────────────────────────
+    // Blokující místo suspend: rozhraní ContentProvideru je synchronní a musí vrátit
+    // Cursor/výsledek okamžitě. Z cizího procesu běží na vlákně Binder poolu a z naší
+    // aplikace je voláme na Dispatchers.IO (z hlavního vlákna by je Room odmítl).
+
+    @Query(
+        """
+        SELECT m.id AS id, m.nazev AS nazev, m.zem_sirka AS sirka, m.zem_delka AS delka,
+               (SELECT z.teplota_c FROM zaznamy z
+                 WHERE z.mesto_id = m.id
+                 ORDER BY z.zmereno_v DESC LIMIT 1) AS teplota
+        FROM mesta m
+        ORDER BY m.nazev
+        """
+    )
+    fun mestaProProvider(): List<MestoProProvider>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    fun vlozMestoBlokujici(mesto: MestoEntity): Long
+
+    @Query("DELETE FROM mesta WHERE id = :id")
+    fun smazMestoBlokujici(id: Int): Int
 }

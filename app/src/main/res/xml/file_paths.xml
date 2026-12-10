@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- interní files/export/ → v URI se objeví jako segment "export" -->
+    <files-path name="export" path="export/" />
+</paths>

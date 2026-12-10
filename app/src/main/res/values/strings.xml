@@ -78,4 +78,14 @@
     <string name="prace_aktualizovat_hned">Aktualizovat hned</string>
     <string name="prace_stav_ulohy">Stav úlohy: %1$s</string>
     <string name="prace_stav_nenaplanovano">NENAPLÁNOVÁNO</string>
+    <string name="akce_sdilet_csv_popis">Sdílet export CSV</string>
+    <string name="export_csv_predmet">Export MeteoDeníku</string>
+    <string name="export_csv_vyber_titulek">Sdílet CSV export</string>
+    <string name="provider_titulek">ContentProvider (MestaProvider)</string>
+    <string name="provider_vsechna_mesta">Všechna města</string>
+    <string name="provider_mesto_2">Město č. 2</string>
+    <string name="provider_neznama_cesta">Neznámá cesta</string>
+    <string name="provider_radek_mesta">%1$d: %2$s (%3$.1f °C)</string>
+    <string name="provider_radek_bez_mereni">%1$d: %2$s (bez měření)</string>
+    <string name="provider_prazdny_vysledek">Žádný záznam nebyl nalezen.</string>
 </resources>
